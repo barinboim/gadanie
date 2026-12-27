@@ -49,7 +49,12 @@ async function go(){ if(busy){ if(skip) skip(); return; } busy=true; const p=cur
   await Promise.all([ended,Promise.race([Promise.all([load($('sym'),`cup/${p[0]}.webp`),load($('pic'),`img/${p[0]}.webp`)]),wait(8000)])]);
   $('sym').alt='Рисунок из кофейной гущи: '+p[1]; $('pic').alt=p[1]; B.className='draw'; await Promise.race([wait(3300),new Promise(r=>setTimeout(()=>skip=r,700))]); skip=null;
   $('res').innerHTML=`<img class="nm" src="type/${p[0]}.webp" alt="${p[1]}" style="width:${Math.round(p[3]/510*88)}%"><div class="up">Ваше предсказание на 2027</div><p>${p[2]}</p><div class="bt"><button id="again">Погадать ещё</button><button id="share">Поделиться</button></div>`;
-  B.className='done'; last=p[0]; try{ localStorage.g27=last }catch(e){} $('again').onclick=go; $('share').onclick=share; await wait(700); busy=false; }
-async function share(){ const t=`Мне на кофейной гуще выпало: ${cur[1]}. ${cur[2]}`, u=location.href.split('#')[0]; try{ if(navigator.share) await navigator.share({text:t,url:u}); else { await navigator.clipboard.writeText(t+' '+u); $('share').textContent='Скопировано'; } }catch(e){} }
+  B.className='done'; last=p[0]; try{ localStorage.g27=last }catch(e){} $('again').onclick=go; $('share').onclick=share; card(p).catch(()=>{}); await wait(700); busy=false; }
+/* открытка 1080×1920 грузится сразу после гадания, чтобы меню «Поделиться» открылось прямо по нажатию */
+const cards={}, card=p=>cards[p[0]]||(cards[p[0]]=fetch(`card/${p[0]}.png`).then(r=>{ if(!r.ok) throw 0; return r.blob(); }).then(b=>new File([b],`${p[1]} 2027.png`,{type:'image/png'})).catch(e=>{ delete cards[p[0]]; throw e; }));
+async function share(){ const b=$('share'), p=cur; if(b.disabled) return; const say=t=>{ if(cur===p) b.textContent=t; }; let f; b.disabled=true; say('Секунду…');
+  try{ f=await card(p); }catch(e){ b.disabled=false; say('Ещё раз'); return; } b.disabled=false; say('Поделиться');
+  if(navigator.canShare&&navigator.canShare({files:[f]})){ try{ await navigator.share({files:[f]}); return; }catch(e){ if(e.name==='AbortError') return; if(e.name==='NotAllowedError'){ say('Отправить'); return; } } }
+  const a=document.createElement('a'), u=URL.createObjectURL(f); a.href=u; a.download=f.name; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),60000); say('Сохранено'); }
 $('cup').onclick=go;
 </script></body></html>
